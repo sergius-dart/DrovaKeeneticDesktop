@@ -12,43 +12,42 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-    
+
     - name: Install Inno Setup
+      run: choco install innosetup -y --no-progress
+      shell: pwsh
+
+    - name: Verify installation
       run: |
-        # Download Inno Setup 6 Unicode
-        $url = "https://jrsoftware.org/download.php/is.exe"
-        $output = "$env:TEMP\innosetup.exe"
-        Invoke-WebRequest -Uri $url -OutFile $output
-        
-        # Silent install
-        Start-Process -FilePath $output -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -NoNewWindow
-        
-        # Verify installation
-        if (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
-          Write-Host "Inno Setup installed successfully"
+        $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+        if (Test-Path $iscc) {
+          Write-Host "Inno Setup found at $iscc"
         } else {
-          Write-Host "Inno Setup installation failed"
+          Write-Host "Inno Setup NOT found, searching..."
+          Get-ChildItem "C:\Program Files*\" -Recurse -Filter "ISCC.exe" -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host $_.FullName }
           exit 1
         }
-      shell: powershell
+      shell: pwsh
 
     - name: Compile Inno Setup script
       run: |
         $ISCC = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
         & $ISCC "installer\drovadesktop.iss"
-      shell: powershell
-    
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      shell: pwsh
+
     - name: List output files
       run: |
         Write-Host "Output files:"
         Get-ChildItem -Path "installer\out\" -Recurse | ForEach-Object {
           Write-Host "  $($_.FullName)"
         }
-      shell: powershell
+      shell: pwsh
 
     - name: Upload installer artifact
       uses: actions/upload-artifact@v4
