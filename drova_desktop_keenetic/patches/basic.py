@@ -51,6 +51,9 @@ class EpicGamesAuthDiscard(IPatch):
         with open(file, "w", encoding="utf8") as f:
             config.write(f)
 
+        ctx.ssh.run( r'rmdir /s /q "%LOCALAPPDATA%\Epic Games\Launcher\EpicGamesLauncherMigrate.exe.WebView2" 2>nul'
+        r' & for /d %D in ("%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache*") do rmdir /s /q "%D"')
+
 
 @patcher
 class SteamAuthDiscard(IPatch):
@@ -495,8 +498,6 @@ class PatchWindowsSettings(ISessionHandler):
         await wait(tasks)
 
         await ctx.ssh.run("gpupdate /target:user /force", check=True)
-        await sleep(1)
-        await ctx.ssh.run(str(PsExec(command="explorer.exe")), check=False)
 
     async def on_session_active(self, ctx: SessionHandlerContext):
         return None
