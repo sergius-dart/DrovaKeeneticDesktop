@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from asyncio import create_task, sleep, wait
+from asyncio import create_task, wait
 from configparser import ConfigParser
 from pathlib import Path, PureWindowsPath
 from typing import Generator
@@ -10,7 +10,6 @@ from asyncssh import ChannelOpenError, ProcessError
 from pydantic import BaseModel
 
 from drova_desktop_keenetic.common.commands import (
-    PsExec,
     RegAdd,
     RegDel,
     RegDelActionRemoveAllValues,
@@ -51,8 +50,10 @@ class EpicGamesAuthDiscard(IPatch):
         with open(file, "w", encoding="utf8") as f:
             config.write(f)
 
-        ctx.ssh.run( r'rmdir /s /q "%LOCALAPPDATA%\Epic Games\Launcher\EpicGamesLauncherMigrate.exe.WebView2" 2>nul'
-        r' & for /d %D in ("%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache*") do rmdir /s /q "%D"')
+        await ctx.ssh.run(
+            r'rmdir /s /q "%LOCALAPPDATA%\Epic Games\Launcher\EpicGamesLauncherMigrate.exe.WebView2" 2>nul'
+            r' & for /d %D in ("%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache*") do rmdir /s /q "%D"'
+        )
 
 
 @patcher
